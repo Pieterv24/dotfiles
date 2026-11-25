@@ -1,0 +1,15 @@
+# Oh My Zsh (installed system-wide via the oh-my-zsh-git AUR package)
+# Also handles compinit, history size and key bindings
+export ZSH=/usr/share/oh-my-zsh
+# /usr/share is not writable, keep cache and custom files in the home dir
+export ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/oh-my-zsh"
+export ZSH_CUSTOM="${XDG_CONFIG_HOME:-$HOME/.config}/oh-my-zsh"
+
+# Prompt is handled by oh-my-posh / powerline-go
+ZSH_THEME=""
+# Updates are handled by the package manager
+zstyle ':omz:update' mode disabled
+
+plugins=(git)
+
+[ -f "$ZSH/oh-my-zsh.sh" ] && source "$ZSH/oh-my-zsh.sh"

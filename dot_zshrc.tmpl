@@ -1,12 +1,20 @@
 HISTFILE=~/.histfile
-HISTSIZE=1000
-SAVEHIST=1000
 unsetopt beep
-bindkey -e
 
 fpath+=~/.zfunc
+
+{{- if .zsh.oh_my_zsh }}
+# Load oh_my_zsh
+[ -f ~/.zsh-config/oh-my-zsh ] && source ~/.zsh-config/oh-my-zsh
+{{- else }}
+
+HISTSIZE=1000
+SAVEHIST=1000
+bindkey -e
+
 autoload -Uz compinit
 compinit
+{{- end }}
 
 # create a zkbd compatible hash;
 # to add other keys to this hash, see: man 5 terminfo
@@ -31,13 +39,16 @@ key[Shift-Tab]="${terminfo[kcbt]}"
 [[ -n "${key[Insert]}"    ]] && bindkey -- "${key[Insert]}"    overwrite-mode
 [[ -n "${key[Backspace]}" ]] && bindkey -- "${key[Backspace]}" backward-delete-char
 [[ -n "${key[Delete]}"    ]] && bindkey -- "${key[Delete]}"    delete-char
-[[ -n "${key[Up]}"        ]] && bindkey -- "${key[Up]}"        up-line-or-history
-[[ -n "${key[Down]}"      ]] && bindkey -- "${key[Down]}"      down-line-or-history
 [[ -n "${key[Left]}"      ]] && bindkey -- "${key[Left]}"      backward-char
 [[ -n "${key[Right]}"     ]] && bindkey -- "${key[Right]}"     forward-char
 [[ -n "${key[PageUp]}"    ]] && bindkey -- "${key[PageUp]}"    beginning-of-buffer-or-history
 [[ -n "${key[PageDown]}"  ]] && bindkey -- "${key[PageDown]}"  end-of-buffer-or-history
 [[ -n "${key[Shift-Tab]}" ]] && bindkey -- "${key[Shift-Tab]}" reverse-menu-complete
+
+{{- if not .zsh.oh_my_zsh }}
+# oh-my-zsh binds these to up/down-line-or-beginning-search
+[[ -n "${key[Up]}"        ]] && bindkey -- "${key[Up]}"        up-line-or-history
+[[ -n "${key[Down]}"      ]] && bindkey -- "${key[Down]}"      down-line-or-history
 
 # Finally, make sure the terminal is in application mode, when zle is
 # active. Only then are the values from $terminfo valid.
@@ -48,6 +59,7 @@ if (( ${+terminfo[smkx]} && ${+terminfo[rmkx]} )); then
 	add-zle-hook-widget -Uz zle-line-init zle_application_mode_start
 	add-zle-hook-widget -Uz zle-line-finish zle_application_mode_stop
 fi
+{{- end }}
 
 {{- if  .zsh.oh_my_posh }}
 [ -f ~/.zsh-config/oh-my-posh ] && source ~/.zsh-config/oh-my-posh
@@ -61,3 +73,10 @@ fi
 [ -f ~/.zsh-config/darkmode ] && source ~/.zsh-config/darkmode
 # [ -f ~/.zsh-config/podman ] && source ~/.zsh-config/podman
 [ -f ~/.zsh-config/android ] && source ~/.zsh-config/android
+
+{{- if .zsh.oh_my_zsh }}
+# Plugins from the zsh-autosuggestions and zsh-syntax-highlighting pacman packages
+[ -f /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ] && source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+# Must be sourced last
+[ -f /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ] && source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+{{- end }}

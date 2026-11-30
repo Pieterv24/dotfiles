@@ -73,10 +73,3 @@ fi
 [ -f ~/.zsh-config/darkmode ] && source ~/.zsh-config/darkmode
 # [ -f ~/.zsh-config/podman ] && source ~/.zsh-config/podman
 [ -f ~/.zsh-config/android ] && source ~/.zsh-config/android
-
-{{- if .zsh.oh_my_zsh }}
-# Plugins from the zsh-autosuggestions and zsh-syntax-highlighting pacman packages
-[ -f /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ] && source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
-# Must be sourced last
-[ -f /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ] && source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-{{- end }}

@@ -10,6 +10,14 @@ ZSH_THEME=""
 # Updates are handled by the package manager
 zstyle ':omz:update' mode disabled
 
-plugins=(git)
+plugins=(
+  git
+  extract
+  colored-man-pages
+  eza
+  zsh-autosuggestions
+  # Must be the last plugin
+  zsh-syntax-highlighting
+)
 
 [ -f "$ZSH/oh-my-zsh.sh" ] && source "$ZSH/oh-my-zsh.sh"

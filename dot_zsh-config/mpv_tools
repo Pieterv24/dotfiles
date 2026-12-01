@@ -1,0 +1,147 @@
+# mpvgrid — play 2–4 videos in one mpv window, tiled and in sync.
+#
+# Usage:  mpvgrid [mpv options] VIDEO VIDEO [VIDEO [VIDEO]]
+#   2 videos  -> side by side
+#   3 videos  -> 2x2 grid, bottom-right left black
+#   4 videos  -> 2x2 grid
+#
+# Anything starting with -- is passed to mpv (e.g. --hwdec=auto-copy, --mute).
+#
+# Environment:
+#   MPVGRID_SIZE   size of each tile, WxH as W:H   (default 960:540)
+#   MPVGRID_AUDIO  which video's audio to play, 1-4 (default 1)
+#
+# Videos are letterboxed into their tile, so mixed resolutions and aspect
+# ratios keep their shape.
+mpvgrid() {
+  emulate -L zsh
+
+  local -a files opts ext
+  local arg
+  for arg in "$@"; do
+    if [[ $arg == --* ]]; then
+      opts+=("$arg")
+    else
+      files+=("$arg")
+    fi
+  done
+
+  local n=${#files}
+  if (( n < 2 || n > 4 )); then
+    print -u2 "usage: mpvgrid [mpv options] VIDEO VIDEO [VIDEO [VIDEO]]"
+    return 1
+  fi
+
+  local f
+  for f in "${files[@]}"; do
+    if [[ ! -r $f ]]; then
+      print -u2 "mpvgrid: cannot read '$f'"
+      return 1
+    fi
+  done
+
+  local size=${MPVGRID_SIZE:-960:540}
+  local w=${size%%:*} h=${size##*:}
+  local audio=${MPVGRID_AUDIO:-1}
+  if (( audio < 1 || audio > n )); then
+    print -u2 "mpvgrid: MPVGRID_AUDIO must be between 1 and $n"
+    return 1
+  fi
+
+  # Scale each video to fit its tile, padding with black to keep aspect ratio.
+  local graph="" i
+  for (( i = 1; i <= n; i++ )); do
+    graph+="[vid$i]scale=$w:$h:force_original_aspect_ratio=decrease,"
+    graph+="pad=$w:$h:(ow-iw)/2:(oh-ih)/2,setsar=1[v$i];"
+  done
+
+  case $n in
+    2) graph+="[v1][v2]hstack=inputs=2[vo];" ;;
+    3) graph+="[v1][v2][v3]xstack=inputs=3:layout=0_0|w0_0|0_h0:fill=black[vo];" ;;
+    4) graph+="[v1][v2][v3][v4]xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0[vo];" ;;
+  esac
+  graph+="[aid$audio]acopy[ao]"
+
+  for f in "${(@)files[2,-1]}"; do
+    ext+=("--external-file=$f")
+  done
+
+  mpv "${opts[@]}" "${files[1]}" "${ext[@]}" --lavfi-complex="$graph"
+}
+
+# Reuse mpv's completion: media files plus mpv's --options.
+# mpv's completer looks up (and runs) the command in $words[1] to build its
+# option list, so pretend the command line starts with "mpv".
+# Needs compinit to have run first; source this file after compinit.
+_mpvgrid() {
+  words[1]=mpv
+  _mpv "$@"
+}
+(( $+functions[compdef] )) && compdef _mpvgrid mpvgrid
+
+
+# mpvtunnel — play all camera views of one wind tunnel flight with mpvgrid.
+#
+# Usage:  mpvtunnel [mpv options] FLIGHT_NUMBER
+#
+# Looks in the current directory for files named like
+#   #7_20261028_202516_Top.mp4  (…_Side, …_Front, …_Bottom)
+# and tiles them Top | Side / Front | Bottom. The timestamp part may differ
+# between views. A flight with only a single file (e.g. #8_…_footage.mp4)
+# is played with plain mpv.
+mpvtunnel() {
+  emulate -L zsh
+
+  local -a opts args
+  local arg
+  for arg in "$@"; do
+    if [[ $arg == --* ]]; then
+      opts+=("$arg")
+    else
+      args+=("$arg")
+    fi
+  done
+
+  if (( ${#args} != 1 )) || [[ $args[1] != <-> ]]; then
+    print -u2 "usage: mpvtunnel [mpv options] FLIGHT_NUMBER"
+    return 1
+  fi
+  local n=$args[1]
+
+  local -a files matches
+  local view
+  for view in Top Side Front Bottom; do
+    matches=( \#${n}_*_${view}.mp4(N.) )
+    if (( ${#matches} > 1 )); then
+      print -u2 "mpvtunnel: more than one $view video for #$n:"
+      print -u2 -l -- $matches
+      return 1
+    fi
+    files+=($matches)
+  done
+
+  if (( ${#files} >= 2 )); then
+    (( ${#files} < 4 )) && print -u2 "mpvtunnel: only ${#files} camera views found for #$n"
+    mpvgrid "${opts[@]}" "${files[@]}"
+    return
+  fi
+
+  # No multi-camera set: fall back to a single video for this flight.
+  matches=( \#${n}_*.mp4(N.) )
+  case ${#matches} in
+    0) print -u2 "mpvtunnel: no videos for flight #$n in $PWD"; return 1 ;;
+    1) mpv "${opts[@]}" "$matches[1]" ;;
+    *) print -u2 "mpvtunnel: several videos for #$n, not sure which to play:"
+       print -u2 -l -- $matches
+       return 1 ;;
+  esac
+}
+
+# Tab-complete the flight numbers found in the current directory.
+_mpvtunnel() {
+  local -a found nums expl
+  found=( \#<->_*.mp4(N.) )
+  nums=( ${(onu)${${found[@]#\#}%%_*}} )
+  _wanted -V flights expl 'flight number' compadd -a nums
+}
+(( $+functions[compdef] )) && compdef _mpvtunnel mpvtunnel
